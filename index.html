@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Personal Finance Tracker</title>
+  <style>
+    .expense { border: 1px solid #ccc; margin: 5px; padding: 5px; }
+    .highlight { border: 2px solid blue; }
+    #total { font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h2>Personal Finance Tracker</h2>
+  <p>Total Expenses: ₹<span id="total">0</span></p>
+
+  <form id="expenseForm">
+    <input type="number" id="amount" placeholder="Amount" required>
+    <select id="category">
+      <option>Food</option>
+      <option>Transport</option>
+      <option>Shopping</option>
+      <option>Other</option>
+    </select>
+    <input type="date" id="date">
+    <input type="text" id="notes" placeholder="Notes (optional)">
+    <button type="submit">Add</button>
+  </form>
+
+  <br>
+  <label>Filter by Category:</label>
+  <select id="filterCategory">
+    <option value="All">All</option>
+    <option value="Food">Food</option>
+    <option value="Transport">Transport</option>
+    <option value="Shopping">Shopping</option>
+    <option value="Other">Other</option>
+  </select>
+
+  <div id="expenseList"></div>
+
+  <script>
+    const form = document.getElementById("expenseForm");
+    const list = document.getElementById("expenseList");
+    const totalDisplay = document.getElementById("total");
+    const filterCategory = document.getElementById("filterCategory");
+
+    let expenses = JSON.parse(localStorage.getItem("expenses")) || [];
+    window.onload = () => {
+      const savedFilter = sessionStorage.getItem("filter") || "All";
+      filterCategory.value = savedFilter;
+      renderExpenses();
+    };
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const expense = {
+        id: Date.now(),
+        amount: +document.getElementById("amount").value,
+        category: document.getElementById("category").value,
+        date: document.getElementById("date").value,
+        notes: document.getElementById("notes").value
+      };
+      expenses.push(expense);
+      localStorage.setItem("expenses", JSON.stringify(expenses));
+      renderExpenses();
+      form.reset();
+    };
+    function renderExpenses() {
+      list.innerHTML = "";
+      let filtered = expenses;
+      if (filterCategory.value !== "All") {
+        filtered = expenses.filter(e => e.category === filterCategory.value);
+      }
+      filtered.forEach(exp => displayExpense(exp));
+      updateTotal(filtered);
+    }
+    function displayExpense(exp) {
+      const div = document.createElement("div");
+      div.classList.add("expense");
+      div.dataset.id = exp.id;
+      div.innerHTML = `
+        <p>₹<span class="amt">${exp.amount}</span> | ${exp.category} | ${exp.date} | ${exp.notes}</p>
+        <button class="edit">Edit</button>
+        <button class="delete">Delete</button>
+      `;
+      list.appendChild(div);
+    }
+    function updateTotal(filteredList) {
+      const total = filteredList.reduce((sum, e) => sum + e.amount, 0);
+      totalDisplay.textContent = total;
+    }
+    list.onclick = (e) => {
+      if (e.target.classList.contains("delete")) {
+        const id = +e.target.parentElement.dataset.id;
+        expenses = expenses.filter(ex => ex.id !== id);
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        renderExpenses();
+      }
+      if (e.target.classList.contains("edit")) {
+        const div = e.target.parentElement;
+        const id = +div.dataset.id;
+        const exp = expenses.find(ex => ex.id === id);
+        const newAmount = prompt("Edit Amount:", exp.amount);
+        if (newAmount !== null) exp.amount = +newAmount;
+        localStorage.setItem("expenses", JSON.stringify(expenses));
+        renderExpenses();
+      }
+    };
+    filterCategory.onchange = () => {
+      sessionStorage.setItem("filter", filterCategory.value);
+      renderExpenses();
+    };
+    document.getElementById("notes").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") form.onsubmit(e);
+    });
+  </script>
+</body>
+</html>
